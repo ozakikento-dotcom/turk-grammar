@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>Duolingo風 トルコ語クイズ</title>
+
+<style>
+body {
+  font-family: "Helvetica","Hiragino Sans","Arial Rounded MT",sans-serif;
+  background: #f6f7fb;
+  margin: 0;
+  padding: 20px;
+}
+
+.container {
+  max-width: 750px;
+  margin: 20px auto;
+  padding: 25px;
+  background: #ffffff;
+  border-radius: 20px;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+}
+
+/* タブ */
+.tabs {
+  display: flex;
+  margin-bottom: 20px;
+}
+.tab {
+  flex: 1;
+  padding: 14px;
+  text-align: center;
+  font-size: 20px;
+  cursor: pointer;
+  border-radius: 16px;
+  background: #e6e6e6;
+  margin-right: 10px;
+  transition: 0.15s;
+}
+.tab.active {
+  background: #58cc02;
+  color: #fff;
+  font-weight: bold;
+}
+
+/* 問題部分 */
+#question {
+  font-size: 30px;
+  font-weight: bold;
+  margin-bottom: 20px;
+  padding: 20px;
+  background: #f0ffee;
+  border-left: 8px solid #58cc02;
+  border-radius: 14px;
+}
+
+/* 4択 */
+.choice {
+  width: 100%;
+  padding: 18px;
+  margin: 8px 0;
+  font-size: 22px;
+  border-radius: 14px;
+  border: 2px solid #ddd;
+  background: white;
+  cursor: pointer;
+  transition: 0.15s;
+}
+.choice:hover {
+  background: #f1f1f1;
+}
+.correct {
+  background: #58cc02 !important;
+  color: white !important;
+  border-color: #58cc02 !important;
+}
+.wrong {
+  background: #ff4b4b !important;
+  color: white !important;
+  border-color: #ff4b4b !important;
+}
+
+/* 入力 */
+#answerInput {
+  width: 96%;
+  padding: 18px;
+  font-size: 26px;
+  border-radius: 14px;
+  border: 2px solid #ccc;
+  margin-bottom: 15px;
+  outline: none;
+}
+#answerInput:focus {
+  border-color: #58cc02;
+}
+
+/* トルコ語キー */
+.tr-keys {
+  text-align: center;
+  margin-bottom: 15px;
+}
+.tr-keys button {
+  background: #e9e9e9;
+  border: none;
+  padding: 10px 15px;
+  margin: 4px;
+  font-size: 22px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: 0.1s;
+}
+.tr-keys button:hover {
+  background: #d9d9d9;
+}
+
+/* 説明 */
+#explain {
+  margin-top: 20px;
+  padding: 20px;
+  background: #f2f2f2;
+  border-radius: 14px;
+  font-size: 20px;
+  min-height: 40px;
+}
+
+/* ボタン */
+button.big {
+  margin: 15px auto 0;
+  display: block;
+  width: 220px;
+  padding: 16px;
+  font-size: 22px;
+  background: #58cc02;
+  color: white;
+  border: none;
+  border-radius: 16px;
+  cursor: pointer;
+  transition: 0.1s;
+}
+button.big:active {
+  transform: scale(0.96);
+  background: #46a302;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <div class="tabs">
+    <div id="tab-choice" class="tab active">4択モード</div>
+    <div id="tab-input" class="tab">入力モード</div>
+  </div>
+
+  <div id="question">問題がここに出ます</div>
+
+  <!-- 4択 -->
+  <div id="choiceArea">
+    <div id="choices"></div>
+  </div>
+
+  <!-- 入力 -->
+  <div id="inputArea" style="display:none;">
+    <input id="answerInput" type="text" placeholder="トルコ語で入力">
+    <div class="tr-keys">
+      <button>Ç</button><button>ç</button>
+      <button>Ğ</button><button>ğ</button>
+      <button>İ</button><button>ı</button>
+      <button>Ö</button><button>ö</button>
+      <button>Ş</button><button>ş</button>
+      <button>Ü</button><button>ü</button>   
+      <button>.</button><button>?</button>
+    </div>
+    <button id="checkBtn" class="big">答える</button>
+  </div>
+
+  <div id="explain"></div>
+  <button id="nextBtn" class="big">次へ</button>
+
+</div>
+
+<script>
+/* ここにあなたの qa データを入れる */
+const qa = [
+  {q:"「これはタクシーですか？」", 
+   a:"Bu taksi mi?", 
+   c:["Bu taksi mı?","Bu araba mı?","O taksi mi?"], 
+   e:"第1課：疑問文 mi/mı"},
+
+  {q:"「これは車ではありません」", 
+   a:"Bu araba değil.", 
+   c:["Bu araba yok.","Bu araba mı?","Araba bu değil."],
+   e:"第1課：否定 değil"},
+
+  {q:"「タクシーはありますか？」", 
+   a:"Taksi var mı?", 
+   c:["Taksi yok mu?","Bu taksi mi?","Var mı taksi?"],
+   e:"第1課：var / yok"},
+
+  {q:"「あれは何ですか？」", 
+   a:"O ne?", 
+   c:["Bu ne?","Ne o?","Ne bu?"],
+   e:"第1課：指示語 o"},
+
+  {q:"「あの黄色い車です」", 
+   a:"Şu sarı araba.", 
+   c:["O sarı araba.","Bu sarı araba.","Şu araba sarı."],
+   e:"第1課：şu の指示"},
+
+  {q:"「これはドルムシュではありません」", 
+   a:"Bu dolmuş değil.", 
+   c:["Bu dolmuş mu?","Bu dolmuş yok.","Dolmuş bu değil."],
+   e:"第1課：否定 değil"},
+
+  {q:"“dolmuş”の意味は？", 
+   a:"乗り合いタクシー", 
+   c:["電車","船","地下鉄"],
+   e:"第1課：語彙"},
+
+  {q:"「これは何ですか？」", 
+   a:"Bu ne?", 
+   c:["O ne?","Bu nerede?","Ne bu?"],
+   e:"第1課：疑問詞 ne"},
+
+  {q:"「車があります」", 
+   a:"Araba var.", 
+   c:["Araba yok.","Bu araba var.","Araba mı var?"], 
+   e:"第1課：存在文 var"},
+
+  {q:"「彼／彼女はトルコ人です」", 
+   a:"O Türk.", 
+   c:["O Türk’tür.","O Türk değil.","Bu Türk."],
+   e:"第1課：名詞文"},
+
+/* 第6課 ─────────────── */
+
+{q:"「家にいます」", 
+ a:"Evdeyim.", 
+ c:["Evdeyım.","Evde yim.","Evde varım."],
+ e:"第6課：-de（場所）＋人称語尾"},
+
+{q:"「会社にいます」", 
+ a:"İşteyim.", 
+ c:["İşdayım.","İşte yim.","İşte varım."],
+ e:"第6課：場所表現"},
+
+{q:"「本を読んでいます」", 
+ a:"Kitap okuyorum.", 
+ c:["Kitap okuyorsun.","Kitap okuyorum mu?","Kitap okuyorum değil."],
+ e:"第6課：進行形"},
+
+{q:"「会社で働いています」", 
+ a:"Şirkette çalışıyorum.", 
+ c:["Şirket çalışıyorum.","Şirkette çalışıyor.","Şirkette çalışıyorum mu?"],
+ e:"第6課：-de 場所"},
+
+{q:"「銀行で働いています」", 
+ a:"Bankada çalışıyorum.", 
+ c:["Bankada çalışıyor.","Bankada çalışıyorum mu?","Bankada çalışmıyorum."],
+ e:"第6課：場所"},
+
+{q:"“çalışmak”の意味", 
+ a:"働く", 
+ c:["読む","書く","話す"],
+ e:"第6課：語彙"},
+
+{q:"「家にいません」", 
+ a:"Evde değilim.", 
+ c:["Evde yokum.","Ev değilim.","Evdeyim değil."],
+ e:"第6課：değil"},
+
+{q:"「あなたは会社にいます」", 
+ a:"Sen iştesin.", 
+ c:["Sen işte.","Sen iştesiniz.","Sen işte misin?"],
+ e:"第6課：語尾"},
+
+{q:"「彼は学校にいます」", 
+ a:"O okulda.", 
+ c:["O okul.","O okuldadır.","O okuldayım."],
+ e:"第6課：場所 -da"},
+
+{q:"“okulda” の意味", 
+ a:"学校で", 
+ c:["学校に","学校から","学校の"],
+ e:"第6課：場所語尾"},
+
+
+/* 第7課 ─────────────── */
+
+{q:"「明日来ます」", 
+ a:"Yarın geleceğim.", 
+ c:["Yarın geliyorum.","Yarın geldim.","Yarın gelirim."],
+ e:"第7課：未来形 -ecek/-acak"},
+
+{q:"「行きません」(未来否定)", 
+ a:"Gitmeyecek.", 
+ c:["Gitmiyor.","Gitmedim.","Gitmeyacak."],
+ e:"第7課：未来否定"},
+
+{q:"「食べたいです」", 
+ a:"Yemek istiyorum.", 
+ c:["Yemek istiyorum mu?","Yemek istedin.","Yemek istiyor."],
+ e:"第7課：-mek istiyorum"},
+
+{q:"「もう一度言ってください」", 
+ a:"Bir daha söyler misiniz?", 
+ c:["Bir daha söyle.","Bir daha söylüyor musunuz?","Bir daha söylemek misiniz?"],
+ e:"第7課：丁寧依頼"},
+
+{q:"“yarın” の意味", 
+ a:"明日", 
+ c:["昨日","今日","毎日"],
+ e:"第7課：語彙"},
+
+{q:"「私は来るつもりです」", 
+ a:"Geleceğim.", 
+ c:["Geliyorum.","Geldim.","Gelecem."],
+ e:"第7課：未来形"},
+
+{q:"「あなたは行くつもりです」", 
+ a:"Gideceksin.", 
+ c:["Gidiyorsun.","Gittin.","Gideceğim."],
+ e:"第7課：未来語尾"},
+
+{q:"「紅茶を飲みたい」", 
+ a:"Çay içmek istiyorum.", 
+ c:["Çay içmek istiyorum mu?","Çay içmek istedim.","Çay içiyorum."],
+ e:"第7課：願望"},
+
+{q:"「来ますか？」（未来）", 
+ a:"Gelecek misin?", 
+ c:["Geliyor musun?","Geldin mi?","Gelir misin?"],
+ e:"第7課：未来疑問"},
+
+
+/* 第8課 ─────────────── */
+
+{q:"「学校へ行きます」", 
+ a:"Okula gidiyorum.", 
+ c:["Okul gidiyorum.","Okulda gidiyorum.","Okula gidiyorum mu?"],
+ e:"第8課：-a/-e 方向"},
+
+{q:"「どこへ行っていますか？」", 
+ a:"Nereye gidiyorsun?", 
+ c:["Nereye gidiyorsun mu?","Nerede gidiyorsun?","Nereye gidiyor musun?"],
+ e:"第8課：nereye"},
+
+{q:"“nereye” の意味", 
+ a:"どこへ", 
+ c:["どこで","どこから","なぜ"],
+ e:"第8課：疑問詞"},
+
+{q:"「会社へ行っています」", 
+ a:"İşe gidiyorum.", 
+ c:["İş gidiyorum.","İşde gidiyorum.","İşten gidiyorum."],
+ e:"第8課：方向"},
+
+{q:"「学校へ来ますか？」", 
+ a:"Okula gelecek misin?", 
+ c:["Okula geldin mi?","Okula geliyorsun mu?","Okula gelir misin?"],
+ e:"第8課：未来＋方向"},
+
+{q:"“gelmek” の現在進行形", 
+ a:"geliyor", 
+ c:["geliyır","geliyiyor","gelir"],
+ e:"第8課：不規則"},
+
+{q:"「トルコへ行っています」", 
+ a:"Türkiye'ye gidiyorum.", 
+ c:["Türkiye gidiyorum.","Türkiye'ye gidiyor.","Türkiye'ye gidiyorum mu?"],
+ e:"第8課：方向"},
+
+{q:"「正しいです」", 
+ a:"Bu doğru.", 
+ c:["Bu doğru mu?","Bu doğrudur.","Bu doğru değil."],
+ e:"第8課：名詞文"},
+
+
+/* 第9課 ─────────────── */
+
+{q:"「トルコへ行きました」", 
+ a:"Türkiye'ye gittim.", 
+ c:["Türkiye'ye gidiyorum.","Türkiye gittim.","Türkiye'ye gitmişim."],
+ e:"第9課：過去形 -di"},
+
+{q:"「来ました」", 
+ a:"Geldim.", 
+ c:["Geliyorum.","Geldim mi?","Geldimmiş."],
+ e:"第9課：過去"},
+
+{q:"「何をしましたか？」", 
+ a:"Ne yaptın?", 
+ c:["Ne yapıyorsun?","Ne yaparsın?","Ne yaptınız mı?"],
+ e:"第9課：過去疑問"},
+
+{q:"“gitmek” の過去形（私）", 
+ a:"gittim", 
+ c:["gitdim","gittım","gitmişim"],
+ e:"第9課：動詞活用"},
+
+{q:"「友達が来ました」", 
+ a:"Arkadaşım geldi.", 
+ c:["Arkadaşım gelmiş.","Arkadaşım geliyor.","Arkadaşım geldim."],
+ e:"第9課：過去"},
+
+{q:"「食べました」", 
+ a:"Yedim.", 
+ c:["Yiyorum.","Yedim mi?","Yemişim."],
+ e:"第9課：過去"},
+
+{q:"「見ました」", 
+ a:"Gördüm.", 
+ c:["Görüyorum.","Görmüşüm.","Görüyor."],
+ e:"第9課：過去"},
+
+{q:"「どこへ行きましたか？」", 
+ a:"Nereye gittin?", 
+ c:["Nereye gidiyorsun?","Nerede gittin?","Nereye gideceksin?"],
+ e:"第9課：過去疑問"},
+
+
+/* 第10課 ─────────────── */
+
+{q:"「天気はよかった」", 
+ a:"Hava güzeldi.", 
+ c:["Hava güzel.","Hava güzelmiş.","Hava güzeldir."],
+ e:"第10課：過去名詞文"},
+
+{q:"「混んでいました」", 
+ a:"Kalabalıktı.", 
+ c:["Kalabalık.","Kalabalıkmış.","Kalabalık değil."],
+ e:"第10課：過去形"},
+
+{q:"「私は行きませんでした」", 
+ a:"Gitmedim.", 
+ c:["Gitmeyeceğim.","Gitmiyorum.","Gitmedim mi?"],
+ e:"第10課：過去否定"},
+
+{q:"「あなたは食べましたか？」", 
+ a:"Yedin mi?", 
+ c:["Yiyor musun?","Yedin mi?","Yedin mi değil?"],
+ e:"第10課：過去疑問"},
+
+{q:"「彼は来ませんでした」", 
+ a:"Gelmedi.", 
+ c:["Gelmedim.","Gelmedi mi?","Gelmiş değil."],
+ e:"第10課：過去否定"},
+
+{q:"「きれいでした」", 
+ a:"Güzeldi.", 
+ c:["Güzel.","Güzelmiş.","Güzeldim."],
+ e:"第10課：過去名詞文"},
+
+{q:"「静かでした」", 
+ a:"Sakindi.", 
+ c:["Sakin.","Sakin değil.","Sakinmiş."],
+ e:"第10課：状態の過去"},
+
+{q:"“kalabalık” の意味", 
+ a:"混んでいる", 
+ c:["静か","古い","薄い"],
+ e:"第10課：語彙"},
+
+/* 第11課 ─────────────── */
+
+{q:"「来たらしい」", 
+ a:"Gelmiş.", 
+ c:["Geldi.","Gelmedi.","Gelmiş mi?"],
+ e:"第11課：伝聞過去 -miş"},
+
+{q:"「行かなかったらしい」", 
+ a:"Gitmemiş.", 
+ c:["Gitmedi.","Gitmiş.","Gitmemiş mi?"],
+ e:"第11課：伝聞否定"},
+
+{q:"「天気が悪いそうです」", 
+ a:"Hava kötüymüş.", 
+ c:["Hava kötü.","Hava kötüydü.","Hava kötü olmuş."],
+ e:"第11課：-miş推量"},
+
+{q:"“gelmiş” のニュアンス", 
+ a:"〜らしい", 
+ c:["〜だった","〜かもしれない","〜している"],
+ e:"第11課：伝聞"},
+
+{q:"「その話を聞いたらしい」", 
+ a:"O hikayeyi duymuş.", 
+ c:["O hikayeyi duydu.","O hikayeyi duyuyor.","O hikayeyi duymadı."],
+ e:"第11課：伝聞過去"},
+
+{q:"「見たらしい」", 
+ a:"Görmüş.", 
+ c:["Gördü.","Görüyor.","Görmemiş."],
+ e:"第11課：-miş"},
+
+{q:"「彼は行ったそうですか？」", 
+ a:"Gitmiş mi?", 
+ c:["Gidiyor mu?","Gitti mi?","Gitmiş mi değil?"],
+ e:"第11課：伝聞疑問"},
+
+{q:"「彼らは来なかったそうです」", 
+ a:"Gelmemişler.", 
+ c:["Gelmediler.","Gelmiyorlar.","Gelmişler."],
+ e:"第11課：伝聞複数"},
+
+{q:"“duymuş” の意味", 
+ a:"聞いたらしい", 
+ c:["聞いた","聞いている","聞かなかった"],
+ e:"第11課：語彙"},
+
+{q:"「雨が降ったらしい」", 
+ a:"Yağmur yağmış.", 
+ c:["Yağmur yağdı.","Yağmur yağıyor.","Yağmur yağmamış."],
+ e:"第11課：伝聞"},
+
+/* 第12課 ─────────────── */
+
+{q:"「ドアが閉まった」", 
+ a:"Kapı kapandı.", 
+ c:["Kapı kapanıyor.","Kapı kapatıldı.","Kapı kapandı mı?"],
+ e:"第12課：受動態"},
+
+{q:"「作られている」", 
+ a:"Yapılıyor.", 
+ c:["Yapıldı.","Yapılmadı.","Yapıyor."],
+ e:"第12課：受動進行"},
+
+{q:"「〜と言われています」", 
+ a:"Böyle deniyor.", 
+ c:["Böyle denir.","Böyle diyor.","Böyle denmiş."],
+ e:"第12課：deniyor"},
+
+{q:"“kapandı” の意味", 
+ a:"閉まった", 
+ c:["閉めた","閉めている","閉まらなかった"],
+ e:"第12課：受動態"},
+
+{q:"「この本は読まれていません」", 
+ a:"Bu kitap okunmuyor.", 
+ c:["Bu kitap okunmadı.","Bu kitap okuyor.","Bu kitap okundu."],
+ e:"第12課：否定受動"},
+
+{q:"「話されています」", 
+ a:"Konuşuluyor.", 
+ c:["Konuşuyor.","Konuşuldu.","Konuşulmadı."],
+ e:"第12課：受動"},
+
+{q:"「今日は会議が行われていません」", 
+ a:"Bugün toplantı yapılmıyor.", 
+ c:["Bugün toplantı yapılıyor.","Bugün toplantı yapılmadı.","Bugün toplantı yapsın."],
+ e:"第12課：受動否定"},
+
+{q:"“yapılıyor” の意味", 
+ a:"行われている", 
+ c:["作った","作られた","しない"],
+ e:"第12課：受動態"},
+
+{q:"「閉められませんでした」", 
+ a:"Kapanmadı.", 
+ c:["Kapandı.","Kapanıyor.","Kapatmadı."],
+ e:"第12課：受動否定"},
+
+{q:"「会議が行われた」", 
+ a:"Toplantı yapıldı.", 
+ c:["Toplantı yapılıyor.","Toplantı yapmadı.","Toplantı yapılmıyor."],
+ e:"第12課：過去受動"},
+
+
+/* 第13課 ─────────────── */
+
+{q:"「甘いものが食べたい」", 
+ a:"Tatlı yemek istiyorum.", 
+ c:["Tatlı yiyorum.","Tatlı yemek istedi.","Tatlı yemek istiyorum mu?"],
+ e:"第13課：-mek istiyorum"},
+
+{q:"「見てもいいですか？」", 
+ a:"Bakabilir miyim?", 
+ c:["Bakabilir mi?","Bakıyor muyum?","Bakmak istiyor muyum?"],
+ e:"第13課：丁寧依頼"},
+
+{q:"「飲みたいです」", 
+ a:"İçmek istiyorum.", 
+ c:["İçiyorum.","İçmek istemiyorum.","İçmek istedim."],
+ e:"第13課：願望"},
+
+{q:"“istiyorum” の意味", 
+ a:"〜したい", 
+ c:["〜できる","〜したようだ","〜するつもり"],
+ e:"第13課：動詞"},
+
+{q:"「食べたいですか？」", 
+ a:"Yemek istiyor musun?", 
+ c:["Yemek istiyorsun.","Yemek istedim.","Yemek istiyorsun mu?"],
+ e:"第13課：疑問"},
+
+{q:"「トイレを使ってもいいですか？」", 
+ a:"Tuvaleti kullanabilir miyim?", 
+ c:["Tuvaleti kullanıyorum.","Tuvaleti kullanmak istiyor muyum?","Tuvaleti kullanabilir misin?"],
+ e:"第13課：-ebilir miyim"},
+
+{q:"「撮ってもいいですか？」", 
+ a:"Çekebilir miyim?", 
+ c:["Çekiyorum.","Çekmek istiyorum.","Çekebilir misin?"],
+ e:"第13課：許可"},
+
+{q:"「ちょっと待ってもらえますか？」", 
+ a:"Bir dakika bekleyebilir misiniz?", 
+ c:["Bir dakika bekleyin.","Bir dakika bekliyorsunuz.","Bir dakika bekleyebilir miyim?"],
+ e:"第13課：丁寧依頼"},
+
+{q:"“bakmak” の意味", 
+ a:"見る", 
+ c:["読む","聞く","書く"],
+ e:"第13課：語彙"},
+
+{q:"「助けてもらえますか？」", 
+ a:"Yardım edebilir misiniz?", 
+ c:["Yardım ediyor musunuz?","Yardım etmek istiyor musunuz?","Yardım edebilir miyim?"],
+ e:"第13課：依頼"},
+
+
+/* 第14課 ─────────────── */
+
+{q:"「入れません」", 
+ a:"Giremezsiniz.", 
+ c:["Girebilirsiniz.","Girmiyorsunuz.","Girin lütfen."],
+ e:"第14課：不可能 -emez/-amaz"},
+
+{q:"「見られません」", 
+ a:"Göremezsin.", 
+ c:["Görüyorsun.","Görebilirsin.","Görmüyorsun."],
+ e:"第14課：可能否定"},
+
+{q:"「してはいけません」", 
+ a:"Yapamazsınız.", 
+ c:["Yapabilirsiniz.","Yapmayın.","Yapmıyorsunuz."],
+ e:"第14課：禁止"},
+
+{q:"“yasak” の意味", 
+ a:"禁止", 
+ c:["可能","未来","お願い"],
+ e:"第14課：語彙"},
+
+{q:"「待ってください」", 
+ a:"Bekleyin.", 
+ c:["Beklemeyin.","Bekliyorsunuz.","Bekliyorum."],
+ e:"第14課：命令形"},
+
+{q:"「入らないでください」", 
+ a:"Girmeyin.", 
+ c:["Girmiyorsunuz.","Giremezsiniz.","Girebilirsiniz."],
+ e:"第14課：命令否定"},
+
+{q:"「入ってもいいです」", 
+ a:"Girebilirsiniz.", 
+ c:["Giremezsiniz.","Girmeyin.","Gidemezsiniz."],
+ e:"第14課：可能"},
+
+{q:"「写真を撮ってはいけません」", 
+ a:"Fotoğraf çekemezsiniz.", 
+ c:["Fotoğraf çekebilirsiniz.","Fotoğraf çekin.","Fotoğraf çekmiyorsunuz."],
+ e:"第14課：禁止"},
+
+{q:"「触ってはいけません」", 
+ a:"Dokunmayın.", 
+ c:["Dokunabilirsiniz.","Dokunmuyorsunuz.","Dokunamazsınız."],
+ e:"第14課：命令否定"},
+
+{q:"「助けられません」", 
+ a:"Yardım edemem.", 
+ c:["Yardım ederim.","Yardım edemiyorum.","Yardım edebilir."],
+ e:"第14課：不可能否定"},
+
+
+/* 第15課 ─────────────── */
+
+{q:"「できます」", 
+ a:"Yapabilir.", 
+ c:["Yapamaz.","Yapıyor.","Yaptı."],
+ e:"第15課：可能 -ebilir"},
+
+{q:"「できません」", 
+ a:"Yapamaz.", 
+ c:["Yapabilir.","Yapmıyor.","Yapmadı."],
+ e:"第15課：不可能"},
+
+{q:"「できますか？」", 
+ a:"Yapabilir misin?", 
+ c:["Yapıyorsun mu?","Yapabilir mi?","Yaptın mı?"],
+ e:"第15課：可能疑問"},
+
+{q:"“edebilir” の意味", 
+ a:"〜できる", 
+ c:["〜した","〜したい","〜らしい"],
+ e:"第15課：可能"},
+
+{q:"「彼は行けます」", 
+ a:"Gidebilir.", 
+ c:["Gidemez.","Gidiyor.","Gittim."],
+ e:"第15課：-ebilir"},
+
+{q:"「私は話せません」", 
+ a:"Konuşamam.", 
+ c:["Konuşamıyorum.","Konuşabilir.","Konuşmadım."],
+ e:"第15課：不可能否定"},
+
+{q:"「ここで待てますか？」", 
+ a:"Burada bekleyebilir misin?", 
+ c:["Burada bekliyor musun?","Burada bekleyemezsin.","Burada bekledin mi?"],
+ e:"第15課：許可/可能"},
+
+{q:"「見ることができます」", 
+ a:"Görebilirim.", 
+ c:["Göremem.","Görürüm.","Görmüyorum."],
+ e:"第15課：可能"},
+
+{q:"「読めません」", 
+ a:"Okuyamam.", 
+ c:["Okuyabilirim.","Okumuyorum.","Okumadım."],
+ e:"第15課：不可能否定"},
+
+{q:"“bilmek” の可能形（できる）", 
+ a:"bilebilir", 
+ c:["bilir","bilmez","bilirdi"],
+ e:"第15課：活用"},
+
+/* 第16課 ─────────────── */
+
+{q:"「禁煙です」", 
+ a:"Sigara içmek yasak.", 
+ c:["Sigara içmek olur.","Sigara içmek yok.","Sigara içmek değil."],
+ e:"第16課：yasak（禁止）"},
+
+{q:"「ダメです／できません」", 
+ a:"Olmaz.", 
+ c:["Olur.","Yasak.","Yapılmaz."],
+ e:"第16課：否定許可"},
+
+{q:"「いいですよ」", 
+ a:"Olur.", 
+ c:["Olmaz.","Yaparım.","Oluyor."],
+ e:"第16課：肯定許可"},
+
+{q:"「触ってはいけません」", 
+ a:"Dokunmayın.", 
+ c:["Dokunmayınız.","Dokunabilirsiniz.","Dokunmuyor."],
+ e:"第16課：命令否定"},
+
+{q:"「ここで写真を撮ってはいけません」", 
+ a:"Burada fotoğraf çekmek yasak.", 
+ c:["Burada fotoğraf çekebilirsiniz.","Burada fotoğraf çekmeyin.","Burada fotoğraf var."],
+ e:"第16課：yasak"},
+
+{q:"“yasak” の意味", 
+ a:"禁止", 
+ c:["可能","未来","依頼"],
+ e:"第16課：語彙"},
+
+{q:"「それはだめです」", 
+ a:"O olmaz.", 
+ c:["O olur.","O olabilir.","O yapılır."],
+ e:"第16課：禁止"},
+
+{q:"「入ってはだめです」", 
+ a:"Girmek yasak.", 
+ c:["Girmek olmaz.","Girmek olur.","Girmeyin."],
+ e:"第16課：禁止表現"},
+
+{q:"「見ないでください」", 
+ a:"Bakmayın.", 
+ c:["Bakmayınız.","Bakın.","Bakmıyorsunuz."],
+ e:"第16課：命令否定"},
+
+{q:"「触ってもいいですか？」", 
+ a:"Dokunabilir miyim?", 
+ c:["Dokunuyor muyum?","Dokunabilir misin?","Dokunmak yasak mı?"],
+ e:"第16課：許可"},
+
+
+/* 第17課 ─────────────── */
+
+{q:"「泳ぐことは難しい」", 
+ a:"Yüzmek zor.", 
+ c:["Yüzmek güzel.","Yüzmek kolay.","Yüzüyor zor."],
+ e:"第17課：動名詞 -mek"},
+
+{q:"「読むことが好きです」", 
+ a:"Okumayı seviyorum.", 
+ c:["Okumayı sevmiyorum.","Okumak seviyorum.","Okuyor seviyorum."],
+ e:"第17課：動名詞 -mayı"},
+
+{q:"「走ることは簡単です」", 
+ a:"Koşmak kolay.", 
+ c:["Koşmayı kolay.","Koşmak kolaydır.","Koşmak zor."],
+ e:"第17課：動名詞"},
+
+{q:"“zor” の意味", 
+ a:"難しい", 
+ c:["簡単","遅い","速い"],
+ e:"第17課：語彙"},
+
+{q:"「私は料理するのが上手です」", 
+ a:"Yemek yapmayı iyi biliyorum.", 
+ c:["Yemek yapıyorum iyi.","Yemek iyi yapıyorum.","Yemek yapmayı bilmiyorum."],
+ e:"第17課：上手・下手"},
+
+{q:"「彼は歌うのが下手です」", 
+ a:"Şarkı söylemekte kötü.", 
+ c:["Şarkı söylüyor kötü.","Şarkı söylemek kötü.","Şarkı kötü söylüyor."],
+ e:"第17課：状態表現"},
+
+{q:"「今週」", 
+ a:"Bu hafta", 
+ c:["Geçen hafta","Önümüzdeki hafta","Her hafta"],
+ e:"第17課：時間表現"},
+
+{q:"「今月」", 
+ a:"Bu ay", 
+ c:["Geçen ay","Ay bugün","Yeni ay"],
+ e:"第17課：語彙"},
+
+{q:"「勉強するのは大切です」", 
+ a:"Çalışmak önemli.", 
+ c:["Çalışmayı önemli.","Çalışmak zor.","Çalışmak güzel."],
+ e:"第17課：動名詞"},
+
+{q:"「食べることは楽しい」", 
+ a:"Yemek eğlenceli.", 
+ c:["Yemek eğlenceli değil.","Yemeyi eğlenceli.","Yemek güzel değil."],
+ e:"第17課：形容詞文"},
+
+
+/* 第18課 ─────────────── */
+
+{q:"「食事のあとで」", 
+ a:"Yemekten sonra", 
+ c:["Yemek sonra","Yemekten önce","Yemek sonra değil"],
+ e:"第18課：-dikten sonra"},
+
+{q:"「行ったら教えて」", 
+ a:"Gidince söyle.", 
+ c:["Gidersen söyle.","Gittikten sonra söyle.","Git söyle."],
+ e:"第18課：-ince（〜すると）"},
+
+{q:"「来たら見せて」", 
+ a:"Gelince göster.", 
+ c:["Gelirken göster.","Geldikten sonra göster.","Gelmiş göster."],
+ e:"第18課：-ince"},
+
+{q:"「食べた後で」", 
+ a:"Yedikten sonra", 
+ c:["Yedik sonra","Yedikten önce","Yedi sonra"],
+ e:"第18課：-dikten sonra"},
+
+{q:"“sonra” の意味", 
+ a:"〜のあと", 
+ c:["〜の前","〜の間","〜まで"],
+ e:"第18課：語彙"},
+
+{q:"「雨が降ったら帰ります」", 
+ a:"Yağmur yağınca dönerim.", 
+ c:["Yağmur yağarsa dönerim.","Yağmur yağıyor dönerim.","Yağmur yağdı dönerim."],
+ e:"第18課：-ince"},
+
+{q:"「行くつもりです」", 
+ a:"Gideceğim.", 
+ c:["Gidiyorum.","Gittim.","Gidecem."],
+ e:"第18課：意志未来"},
+
+{q:"「来るつもりです」", 
+ a:"Geleceğim.", 
+ c:["Geliyorum.","Geldim.","Gelir miyim?"],
+ e:"第18課：未来"},
+
+{q:"「仕事が終わってから」", 
+ a:"İş bittikten sonra", 
+ c:["İş bitince","İş bitiyor sonra","İş bitmiş sonra"],
+ e:"第18課：-dikten sonra"},
+
+{q:"「帰ったら電話します」", 
+ a:"Dönünce ararım.", 
+ c:["Dönerim ararım.","Döndükten sonra ararım.","Dönünce aradım."],
+ e:"第18課：-ince"},
+
+
+/* 第19課 ─────────────── */
+
+{q:"「行きましょうか？」", 
+ a:"Gidelim mi?", 
+ c:["Gidiyor muyuz?","Gideyim mi?","Gittik mi?"],
+ e:"第19課：-elim/-alım"},
+
+{q:"「食べましょう」", 
+ a:"Yiyelim.", 
+ c:["Yiyalım.","Yiyelim mi?","Yiyeyim."],
+ e:"第19課：勧誘"},
+
+{q:"「行きたくない」", 
+ a:"Gitmek istemiyorum.", 
+ c:["Gitmek istemiyorum mu?","Gitmiyorum.","Gitmek istiyorum."],
+ e:"第19課：願望否定"},
+
+{q:"「見るな！」", 
+ a:"Bakma!", 
+ c:["Bakmayın!","Bakmıyor!","Bakma mı!"],
+ e:"第19課：未然否定"},
+
+{q:"“gitmek istemiyorum” の意味", 
+ a:"行きたくない", 
+ c:["行くつもりだ","行きたい","行ってもいい"],
+ e:"第19課：語彙"},
+
+{q:"「待ちましょう」", 
+ a:"Bekleyelim.", 
+ c:["Bekleyelim mi?","Bekleyelim değil.","Bekleyeyim."],
+ e:"第19課：勧誘"},
+
+{q:"「作らないで！」", 
+ a:"Yapma!", 
+ c:["Yapmayın!","Yapmıyor!","Yapma mı?"],
+ e:"第19課：否定命令"},
+
+{q:"「飲みたくありません」", 
+ a:"İçmek istemiyorum.", 
+ c:["İçmek istiyorum.","İçmiyorum.","İçmek istemiyorum mu?"],
+ e:"第19課：願望否定"},
+
+{q:"「食べないで！」", 
+ a:"Yeme!", 
+ c:["Yemeyin!","Yemiyor!","Yeme mi?"],
+ e:"第19課：未然否定"},
+
+{q:"「歌いましょう」", 
+ a:"Şarkı söyleyelim.", 
+ c:["Şarkı söyleyelim mi?","Şarkı söyleyeyim.","Şarkı söylemeyelim."],
+ e:"第19課：-elim"},
+
+
+/* 第20課 ─────────────── */
+
+{q:"「もし来たら言います」", 
+ a:"Gelirse söylerim.", 
+ c:["Gelince söylerim.","Geldi söyle.","Gelirse söyledim."],
+ e:"第20課：条件 -se/-sa"},
+
+{q:"「来なければ待ちません」", 
+ a:"Gelmezse beklemem.", 
+ c:["Gelince beklemem.","Gelmez beklemem.","Gelmezse bekledim."],
+ e:"第20課：条件否定"},
+
+{q:"「雨が降ったら行きません」", 
+ a:"Yağmur yağarsa gitmem.", 
+ c:["Yağmur yağarsa giderim.","Yağmur yağınca gitmem.","Yağmur yağıyor gitmem."],
+ e:"第20課：条件"},
+
+{q:"“-se/-sa”の意味", 
+ a:"もし〜なら", 
+ c:["〜したあと","〜すると","〜のために"],
+ e:"第20課：文法"},
+
+{q:"「時間があれば行きます」", 
+ a:"Vaktim olursa giderim.", 
+ c:["Vaktim olsa giderim.","Vaktim olunca giderim.","Vaktim yoksa giderim."],
+ e:"第20課：条件"},
+
+{q:"「お金があれば買います」", 
+ a:"Param olursa alırım.", 
+ c:["Param olunca alırım.","Param olsa alırım.","Param yoksa alırım."],
+ e:"第20課：条件"},
+
+{q:"「行かなければ電話しません」", 
+ a:"Gitmezsem aramam.", 
+ c:["Gidince aramam.","Gitmezse ararım.","Gitmedim aramadım."],
+ e:"第20課：否定条件"},
+
+{q:"「もし必要なら手伝います」", 
+ a:"Gerekirse yardım ederim.", 
+ c:["Gerekince yardım ederim.","Gerekmiyorsa yardım ederim.","Gerekiyor yardım ederim."],
+ e:"第20課：条件"},
+
+{q:"「来なければ困ります」", 
+ a:"Gelmezse sorun olur.", 
+ c:["Gelince sorun olur.","Gelirse sorun olur.","Geliyor sorun olur."],
+ e:"第20課：条件"},
+
+{q:"「もし会えたら嬉しい」", 
+ a:"Görürsek mutlu olurum.", 
+ c:["Görünce mutlu olurum.","Gördükten sonra mutlu olurum.","Görürsem mutsuz olurum."],
+ e:"第20課：条件複数"},
+];
+
+let current;
+
+function shuffle(a){
+  for(let i=a.length-1;i>0;i--){
+    const r=Math.floor(Math.random()*(i+1));
+    [a[i],a[r]]=[a[r],a[i]];
+  }
+}
+
+function nextQuestion(){
+  current = qa[Math.floor(Math.random()*qa.length)];
+  document.getElementById("question").textContent = current.q;
+  document.getElementById("explain").textContent = "";
+
+  // 4択
+  const cdiv = document.getElementById("choices");
+  cdiv.innerHTML="";
+  const opts = [...current.c, current.a];
+  shuffle(opts);
+  opts.forEach(t=>{
+    const b=document.createElement("button");
+    b.textContent=t;
+    b.className="choice";
+    b.onclick=()=>checkChoice(b,t);
+    cdiv.appendChild(b);
+  });
+
+  // 入力
+  document.getElementById("answerInput").value="";
+}
+
+function checkChoice(btn,t){
+  const exp=document.getElementById("explain");
+  if(t===current.a){
+    btn.classList.add("correct");
+    exp.textContent="⭕ 正解！ / " + current.e;
+  } else {
+    btn.classList.add("wrong");
+    exp.textContent="❌ 正解 → "+current.a+" / "+current.e;
+  }
+}
+
+function normalize(s){
+  return s
+    .replace(/İ/g,"i")
+    .replace(/I/g,"ı")
+    .toLowerCase()
+    .trim();
+}
+
+function checkInput(){
+  const user = normalize(document.getElementById("answerInput").value);
+  const exp = document.getElementById("explain");
+
+  if(user === normalize(current.a)){
+    exp.textContent = "⭕ 正解！ / "+current.e;
+  } else {
+    exp.textContent = "❌ 正解 → " + current.a + " / "+current.e;
+  }
+}
+
+/* 特殊文字キー */
+document.querySelectorAll(".tr-keys button").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    const f=document.getElementById("answerInput");
+    f.value += btn.textContent;
+    f.focus();
+  });
+});
+
+/* タブ切り替え */
+document.getElementById("tab-choice").onclick=()=>{
+  tabSwitch(true);
+};
+document.getElementById("tab-input").onclick=()=>{
+  tabSwitch(false);
+};
+
+function tabSwitch(isChoice){
+  const t1=document.getElementById("tab-choice");
+  const t2=document.getElementById("tab-input");
+  const c1=document.getElementById("choiceArea");
+  const c2=document.getElementById("inputArea");
+
+  if(isChoice){
+    t1.classList.add("active");
+    t2.classList.remove("active");
+    c1.style.display="block";
+    c2.style.display="none";
+  } else {
+    t2.classList.add("active");
+    t1.classList.remove("active");
+    c1.style.display="none";
+    c2.style.display="block";
+  }
+}
+
+document.getElementById("checkBtn").onclick=checkInput;
+document.getElementById("nextBtn").onclick=nextQuestion;
+document.getElementById("answerInput").addEventListener("keydown", e=>{
+  if(e.key==="Enter"){ checkInput(); }
+});
+
+nextQuestion();
+</script>
+</body>
+</html>
